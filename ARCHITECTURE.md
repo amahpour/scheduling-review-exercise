@@ -1,6 +1,6 @@
 # Architecture
 
-A small Django and Django REST Framework app that schedules interpreters for appointments. This page describes the `main` branch. Pull request #1 changes it, and its description says how.
+A small Django and Django REST Framework app that schedules interpreters for appointments. This page describes the `main` branch. Pull request #1 adds offer emails, described under [Offer emails](#offer-emails-pull-request-1).
 
 ## At a glance
 
@@ -89,6 +89,66 @@ sequenceDiagram
     end
 ```
 
+## Offer emails (pull request #1)
+
+Pull request #1 emails interpreters the offers they have not been sent yet, with a one-click link that accepts an offer.
+
+New fields:
+
+- `Interpreter.accept_token`: a UUID in the interpreter's accept link. Each interpreter has one link.
+- `Offer.sent_at`: when the offer's email went out. Empty until then.
+
+```mermaid
+flowchart LR
+    cron["scheduler<br/>every 5 minutes"] --> cmd["send_offers command"]
+    cmd --> emails["emails.py<br/>body and accept link"]
+    emails --> mail["Django mail<br/>console backend"]
+    mail --> inbox["interpreter's inbox"]
+    inbox -->|"click"| view["accept_offer view<br/>/offers/accept/&lt;token&gt;/"]
+    cmd --> models["models.py"]
+    view --> models
+```
+
+### Sending offers
+
+```mermaid
+sequenceDiagram
+    participant Cron as Scheduler
+    participant Cmd as send_offers
+    participant Mail as emails.py
+    participant DB as SQLite
+    Cron->>Cmd: run every 5 minutes
+    Cmd->>DB: offers not sent, not accepted, job open
+    loop each offer
+        Cmd->>Mail: send_offer_email(offer)
+        Mail-->>Cmd: sent
+    end
+    Cmd->>DB: set sent_at on the offers it sent
+```
+
+### Accepting an offer
+
+```mermaid
+sequenceDiagram
+    actor Interpreter
+    participant View as accept_offer
+    participant DB as SQLite
+    Interpreter->>View: GET /offers/accept/<token>/
+    View->>DB: find the interpreter by accept_token
+    alt unknown token
+        View-->>Interpreter: 404
+    else found
+        View->>DB: their newest offer not yet accepted
+        alt no open offer
+            View-->>Interpreter: 404 "You have no open offers right now."
+        else offer found
+            View->>DB: set the offer's accepted_at
+            View->>DB: assign the interpreter to the job, status assigned
+            View-->>Interpreter: 200 "You are booked"
+        end
+    end
+```
+
 ## Code layout
 
 ```text
@@ -96,11 +156,13 @@ config/                      settings, root URLs, WSGI
 scheduling/                  the app
   models.py                  Interpreter, Job, Offer
   serializers.py             JSON shapes for the API
-  views.py                   JobViewSet, OfferViewSet
+  views.py                   JobViewSet, OfferViewSet, accept_offer
+  emails.py                  offer email body and accept link (PR #1)
   urls.py                    DRF router under /api/
   migrations/                schema history
   management/commands/
     seed_demo.py             replaces the data with a made-up set
+    send_offers.py           emails unsent offers (PR #1)
   tests/                     API tests
 .devcontainer/               Codespaces set-up
 .github/workflows/tests.yml  CI

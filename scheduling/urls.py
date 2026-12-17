@@ -12,4 +12,5 @@ router.register("offers", views.OfferViewSet)
 
 urlpatterns = [
     path("api/", include(router.urls)),
+    path("offers/accept/<uuid:token>/", views.accept_offer, name="accept-offer"),
 ]
