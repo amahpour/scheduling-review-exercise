@@ -1,11 +1,16 @@
+import uuid
+
 from django.db import models
 
 
 class Interpreter(models.Model):
-    """A person who can take jobs."""
+    """A person who can take jobs. Offer emails go to `email`."""
 
     name = models.CharField(max_length=200)
     email = models.EmailField(unique=True)
+    # The token in this interpreter's accept link. Each interpreter has one
+    # accept link, and it stays the same across emails (see emails.accept_url).
+    accept_token = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
 
     def __str__(self):
         return self.name
@@ -53,6 +58,8 @@ class Offer(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     # When the interpreter accepted the offer. Empty until then.
     accepted_at = models.DateTimeField(null=True, blank=True)
+    # When the offer email went out. Empty until send_offers emails it.
+    sent_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         constraints = [
