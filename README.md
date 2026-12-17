@@ -8,6 +8,8 @@ The app schedules interpreters for appointments:
 - **Interpreter**: a person who can take jobs.
 - **Offer**: a job offered to one interpreter. A job can be offered to several interpreters, and the first to accept gets it.
 
+How the pieces fit together: [ARCHITECTURE.md](ARCHITECTURE.md).
+
 ## The exercise
 
 Pull request #1 adds offer emails with a one-click accept link. Review it as if you were the last reviewer before it ships to production. Would you merge it, and what would you change first?
