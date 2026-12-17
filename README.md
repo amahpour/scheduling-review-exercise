@@ -10,7 +10,7 @@ The app schedules interpreters for appointments:
 
 ## The exercise
 
-Pull request #1 adds offer emails with a one-click accept link. Review it as if you were the last reviewer before it ships to production. Would you approve it, and what would you change first? Then we will work on it together.
+Pull request #1 adds offer emails with a one-click accept link. Review it as if you were the last reviewer before it ships to production. Would you merge it, and what would you change first?
 
 ## Run it
 
