@@ -2,6 +2,8 @@ from django.db import models
 
 
 class Interpreter(models.Model):
+    """A person who can take jobs."""
+
     name = models.CharField(max_length=200)
     email = models.EmailField(unique=True)
 
@@ -27,7 +29,9 @@ class Job(models.Model):
     )
     duration_minutes = models.PositiveIntegerField()
     notes = models.TextField(blank=True)
+    # open: needs an interpreter. assigned: has one. cancelled: no longer happening.
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.OPEN)
+    # The interpreter booked on the job. Empty until it is assigned.
     interpreter = models.ForeignKey(
         Interpreter,
         null=True,
@@ -47,10 +51,12 @@ class Offer(models.Model):
     job = models.ForeignKey(Job, on_delete=models.CASCADE, related_name="offers")
     interpreter = models.ForeignKey(Interpreter, on_delete=models.CASCADE, related_name="offers")
     created_at = models.DateTimeField(auto_now_add=True)
+    # When the interpreter accepted the offer. Empty until then.
     accepted_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         constraints = [
+            # A job can be offered to the same interpreter only once.
             models.UniqueConstraint(
                 fields=["job", "interpreter"],
                 name="one_offer_per_interpreter_per_job",

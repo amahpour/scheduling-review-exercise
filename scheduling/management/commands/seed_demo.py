@@ -1,3 +1,5 @@
+"""`python manage.py seed_demo`: replace all data with a small, made-up set."""
+
 from datetime import datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
@@ -18,14 +20,18 @@ def next_weekday(weekday, after):
 
 
 def local(day, hour, tz):
+    """`day` at `hour` o'clock in the time zone `tz`, as an aware datetime."""
     return datetime.combine(day, time(hour), tzinfo=tz)
 
 
 class Command(BaseCommand):
+    """Wipes interpreters, jobs and offers, then loads the demo set."""
+
     help = "Replace everything in the database with a small, made-up data set."
 
     @transaction.atomic
     def handle(self, *args, **options):
+        # Start from an empty database.
         Offer.objects.all().delete()
         Job.objects.all().delete()
         Interpreter.objects.all().delete()
@@ -34,6 +40,7 @@ class Command(BaseCommand):
         ben = Interpreter.objects.create(name="Ben Carter", email="ben@example.com")
         chen = Interpreter.objects.create(name="Chen Wei", email="chen@example.com")
 
+        # The demo week starts on the next Tuesday, Pacific time.
         tuesday = next_weekday(1, timezone.localdate(timezone=PACIFIC))
 
         # A weekly series: the same patient every Tuesday at 9 AM, offered to Ana.
